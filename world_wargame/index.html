@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>World Wargame II</title>
+<meta name="claude:search" content="A playable World War 2 hex-and-counter strategy board game of Europe, North Africa and the Middle East. Players command one of six nations on a hex map that zooms in and out, moving land, sea and air counters, rolling dice combat on an odds table, managing supply, transport and construction, against computer opponents or friends on the same screen. Similar to classic hex wargames, Axis and Allies or Third Reich.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Saira+Stencil+One&display=swap">
+<style>
+:root{color-scheme:dark;--p:#12313c;--p2:#1b4350;--p3:#285867;--ink:#f3efe3;--dim:#a9c0c4;--red:#d9402c;--sea:#a5dceb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--p);color:var(--ink);font:16px/1.45 Barlow,"Segoe UI",sans-serif;overflow:hidden}
+button,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:0;border-radius:4px;background:var(--p3);cursor:pointer;font-weight:600}
+button:hover:not(:disabled){background:#336b7c}button:disabled{opacity:.42;cursor:default}
+button.go{background:var(--red)}button.go:hover:not(:disabled){background:#ee5540}
+button.flat{background:none;padding:8px 10px}button.flat:hover{background:var(--p2)}
+button.on{outline:3px solid var(--ink);outline-offset:-3px}
+:focus-visible{outline:3px solid #ffd84d;outline-offset:1px}
+h1,h2,h3,p{margin:0}h1{font:400 26px/1 "Saira Stencil One",Impact,sans-serif;letter-spacing:.01em}
+h2{font-size:21px;line-height:1.2}h3{font-size:16px}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 352px;height:100%}
+#board{position:relative;overflow:hidden;background:var(--sea);touch-action:none}
+#cv{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab}#cv.drag{cursor:grabbing}
+#zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:2px;border-radius:6px;overflow:hidden;box-shadow:0 2px 8px #0006}
+#zoom button{border-radius:0;width:46px;padding:0;font-size:24px;line-height:1;background:var(--p)}#zoom button:hover{background:var(--p3)}#zoom #zfit{font-size:14px}
+#mini{position:absolute;left:12px;bottom:12px;border-radius:4px;box-shadow:0 0 0 3px var(--p),0 3px 10px #0007;cursor:pointer}
+#toast{position:absolute;left:50%;top:14px;translate:-50% 0;max-width:min(560px,calc(100% - 140px));padding:10px 16px;border-radius:4px;background:var(--p);box-shadow:0 3px 12px #0006;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#side{display:flex;flex-direction:column;overflow:hidden;box-shadow:-4px 0 14px #0005;z-index:1}
+#top{padding:14px 16px 6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#menu{display:flex;padding:0 6px;border-bottom:2px solid var(--p2)}#menu button{flex:1;font-weight:500}
+#menu button{padding:8px 4px}#menu .live{color:#ffd84d}
+#turn{padding:12px 16px;color:#fff}
+#turn .r{display:flex;justify-content:space-between;font-weight:500}
+#order{display:flex;gap:4px;margin-top:9px}#order span{flex:1;height:26px;border-radius:3px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;box-shadow:inset 0 0 0 1px #fff5;opacity:.62}#order .now{opacity:1;box-shadow:0 0 0 2px #fff}#order .out{opacity:.2;text-decoration:line-through}
+#body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;align-content:start;gap:12px}
+#foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px;background:var(--p2)}#foot .go{grid-column:1/-1;font-size:18px}
+.dim{color:var(--dim)}.unit{display:flex;gap:12px;align-items:center}.unit canvas,.row canvas{flex:none}
+.row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--p2);min-height:48px;padding:5px 10px;font-weight:500;border-radius:4px}.row b{display:block;font-weight:600;line-height:1.2}.row small,.sm{font-size:14px;color:var(--dim)}.row .end{margin-left:auto;text-align:right}
+.row.sel{background:var(--p3);box-shadow:inset 0 0 0 2px var(--ink)}
+.list{display:grid;gap:5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two .row{padding:4px 6px;gap:6px}
+.dice{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center}.dice div{border-radius:4px;background:var(--p2);padding:6px 2px;font-size:13px;line-height:1.15}.dice b{display:block;font-size:20px}.dice .good{background:#2f7d58}.dice .bad{background:#8e2f25}.dice .hit{outline:4px solid #ffd84d}
+.odds{font:400 40px/1 "Saira Stencil One",Impact,sans-serif}
+.stats{display:flex;gap:18px}.stats b{display:block;font-size:22px;line-height:1.1}
+#log p{padding:6px 0;border-top:1px solid var(--p2);font-size:15px}#log b{font-weight:700}
+label.ck{display:flex;gap:10px;align-items:center;min-height:44px}input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+select,textarea{background:var(--p2);border:1px solid var(--p3);border-radius:4px;min-height:44px;padding:8px 10px;width:100%;font-size:16px}
+dialog{border:0;border-radius:8px;background:var(--p);color:var(--ink);padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100% - 24px);box-shadow:0 12px 50px #000a}dialog::backdrop{background:#0b1f27a8}
+.dlg{padding:22px clamp(16px,4vw,30px) 26px;display:grid;gap:16px}.dlg h1{font-size:clamp(34px,7vw,50px)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.opts button{display:block;text-align:left;font-weight:500;padding:11px 13px;height:100%;background:var(--p2)}.opts button.on{background:var(--p3)}.opts b{display:block;font-size:17px}.opts small{font-size:14px;color:var(--dim)}
+.nat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.nat label{display:flex;align-items:center;gap:8px;border-radius:4px;padding:6px 6px 6px 12px;font-weight:600;color:#fff}.nat select{width:122px;margin-left:auto;background:#0004;border-color:#fff5}
+.seat{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:8px;align-items:center;border-radius:4px;padding:6px 6px 6px 12px;font-weight:600;color:#fff}.seat select{background:#0004;border-color:#fff5}.seat button{background:#0004}.seat option{background:var(--p2)}
+.card{display:grid;gap:10px;padding:14px;border-radius:6px;background:var(--p2)}.card textarea,.card input{background:var(--p)}.code{word-break:break-all;font-size:13px}input[type=text]{background:var(--p2);color:inherit;font:inherit;border:1px solid var(--p3);border-radius:4px;min-height:44px;padding:8px 10px;width:100%}
+#chat{max-height:170px;overflow-y:auto;overflow-wrap:anywhere}.err{color:#ffb4a6;font-weight:600}.err:empty{display:none}
+.dlg ul{margin:0;padding-left:20px;display:grid;gap:7px}.bar{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:760px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,48%)}#side{box-shadow:0 -4px 14px #0006}#top{padding:8px 14px 0}#top h1{font-size:20px}#top .sm{display:none}#menu button{padding:4px;min-height:40px}#turn{padding:7px 14px}#order{margin-top:5px}#order span{height:20px}#body{padding:10px 14px}#foot{grid-template-columns:auto auto 1fr;padding:8px 14px}#foot .go{grid-column:auto;order:3;font-size:16px}#mini{display:none}}
+@media(max-width:480px){.seat{grid-template-columns:88px minmax(0,1fr) auto;gap:6px;padding-left:10px}.seat select{padding:8px 2px}.seat button{padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="board">
+    <canvas id="cv" tabindex="0" aria-label="Hex map. Drag to move, scroll or pinch to zoom, plus and minus keys also zoom."></canvas>
+    <div id="toast" role="status"></div>
+    <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show the whole map">Fit</button></div>
+    <canvas id="mini" aria-label="Overview map. Click to jump."></canvas>
+  </main>
+  <aside id="side">
+    <div id="top"><h1>World Wargame II</h1><span class="sm" id="saved"></span></div>
+    <nav id="menu"><button class="flat" id="mNew">Game</button><button class="flat" id="mNet">Online</button><button class="flat" id="mDip">Allies</button><button class="flat" id="mLog">Log</button><button class="flat" id="mRules">Rules</button></nav>
+    <section id="turn"></section>
+    <section id="body"></section>
+    <section id="foot"><button class="go" id="end">End movement</button><button id="next">Next piece</button><button id="undo">Undo</button></section>
+  </aside>
+</div>
+<dialog id="dlg"><div class="dlg" id="dlgIn"></div></dialog>
+<script src="map-data.js"></script>
+<script src="icons.js"></script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="board.js"></script>
+<script src="orders.js"></script>
+<script src="net.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
